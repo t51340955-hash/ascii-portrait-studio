@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#080a0d">
+<title>ASCII Portrait Studio</title>
+<style>
+:root{color-scheme:dark;--bg:#080a0d;--panel:#11151b;--line:#242c36;--muted:#8b96a5;--white:#edf2f7;--accent:#d9e3ef}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 50% -15%,#1b2633 0%,var(--bg) 48%);color:var(--white);font:14px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace}
+main{width:min(1100px,100%);margin:auto;padding:26px 16px 54px}
+header{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:22px}
+.brand{font-size:12px;letter-spacing:.24em;color:#c7d3df}
+.pill{border:1px solid var(--line);border-radius:999px;padding:5px 10px;color:var(--muted);font-size:10px;letter-spacing:.12em}
+h1{font-size:clamp(25px,5vw,42px);line-height:1.05;letter-spacing:-.06em;margin:8px 0}
+.lead{color:var(--muted);max-width:650px;margin:10px 0 24px}
+.layout{display:grid;grid-template-columns:320px minmax(0,1fr);gap:16px;align-items:start}
+.panel{background:linear-gradient(160deg,#141a22,#0e1217);border:1px solid var(--line);border-radius:16px;padding:16px;box-shadow:0 18px 50px #0005}
+.panel h2{font-size:11px;letter-spacing:.17em;color:#b9c5d1;margin:0 0 15px}
+.upload{display:block;border:1px dashed #536170;border-radius:12px;padding:18px 12px;text-align:center;background:#0a0e13;cursor:pointer;color:#cbd5df}
+.upload input{display:none}.upload strong{display:block;font-size:13px;margin-bottom:4px}.upload small{color:var(--muted)}
+.control{margin:18px 0}.control-head{display:flex;justify-content:space-between;gap:10px;margin-bottom:8px;color:#c8d2dd;font-size:11px}
+output{color:#9eb0c2}
+input[type=range]{width:100%;accent-color:#d6e1ed}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:18px}
+button{border:1px solid #35404c;background:#1b232d;color:#eaf0f6;border-radius:9px;padding:11px 9px;font:inherit;font-size:11px;cursor:pointer}
+button.primary{background:#e7edf4;color:#0a0d11;border-color:#e7edf4;font-weight:700}
+button:disabled{opacity:.35;cursor:not-allowed}
+.note{font-size:10px;color:#788493;margin:14px 0 0}
+.stage{min-width:0}
+.preview{min-height:420px;display:grid;place-items:center;overflow:auto;background:#030405;border:1px solid var(--line);border-radius:14px;padding:10px}
+canvas{display:block;max-width:100%;height:auto;image-rendering:auto}
+#render{width:100%;height:auto}
+.status{display:flex;justify-content:space-between;gap:10px;color:var(--muted);font-size:10px;padding:10px 2px}
+.bar{height:2px;background:#222b35;overflow:hidden;border-radius:9px;margin:0 0 12px}.bar span{display:block;height:100%;width:0;background:#d9e3ef;transition:width .15s}
+.tips{color:#8793a1;font-size:11px;margin-top:14px}
+footer{margin-top:22px;color:#637080;font-size:10px;text-align:center}
+@media(max-width:780px){main{padding:20px 12px 40px}.layout{grid-template-columns:1fr}.panel{order:1}.stage{order:2}.preview{min-height:260px}.actions button{min-height:42px}}
+</style>
+</head>
+<body>
+<main>
+<header><div class="brand">JOBA / VISUAL LAB</div><div class="pill">LOCAL PROCESSING · NO UPLOAD</div></header>
+<h1>ASCII Portrait Studio</h1>
+<p class="lead">Turn a photograph into a high-resolution character portrait, then create a cinematic zoom sequence that finishes on the eyes.</p>
+<div class="layout">
+<section class="panel">
+<h2>01 — SOURCE & CONTROLS</h2>
+<label class="upload"><input id="file" type="file" accept="image/*"><strong>Choose a photo</strong><small>JPG · PNG · WEBP · processed on this device</small></label>
+<div class="control"><div class="control-head"><label for="cols">Character resolution</label><output id="colsOut">220 columns</output></div><input id="cols" type="range" min="90" max="320" value="220"></div>
+<div class="control"><div class="control-head"><label for="contrast">Contrast</label><output id="contrastOut">1.35×</output></div><input id="contrast" type="range" min=".7" max="2.2" step=".05" value="1.35"></div>
+<div class="control"><div class="control-head"><label for="detail">Character detail</label><output id="detailOut">Full ramp</output></div><input id="detail" type="range" min="0" max="2" step="1" value="2"></div>
+<div class="control"><div class="control-head"><label for="zoom">Final eye zoom</label><output id="zoomOut">3.2×</output></div><input id="zoom" type="range" min="1.8" max="5" step=".1" value="3.2"></div>
+<div class="control"><div class="control-head"><label for="targetX">Eye focus · horizontal</label><output id="xOut">63%</output></div><input id="targetX" type="range" min="10" max="90" value="63"></div>
+<div class="control"><div class="control-head"><label for="targetY">Eye focus · vertical</label><output id="yOut">40%</output></div><input id="targetY" type="range" min="10" max="90" value="40"></div>
+<div class="actions">
+<button class="primary" id="generate" disabled>GENERATE ART</button>
+<button id="animate" disabled>PLAY ZOOM</button>
+<button id="png" disabled>DOWNLOAD PNG</button>
+<button id="txt" disabled>DOWNLOAD TXT</button>
+<button id="webm" disabled>RECORD ZOOM</button>
+<button id="reset">RESET VIEW</button>
+</div>
+<p class="note">Your photo stays in your browser. Nothing is sent to a server. Higher resolution takes more processing time.</p>
+</section>
+<section class="stage">
+<div class="panel">
+<h2>02 — CHARACTER OUTPUT</h2>
+<div class="bar"><span id="progress"></span></div>
+<div class="preview"><canvas id="render" width="1100" height="900"></canvas></div>
+<div class="status"><span id="status">Waiting for an image…</span><span id="dimensions">—</span></div>
+<p class="tips">Tip: adjust the eye focus sliders until the eyes sit near the centre of the final zoom, then press GENERATE ART.</p>
+</div>
+</section>
+</div>
+<footer>ASCII PORTRAIT STUDIO · BUILT WITH CANVAS + JAVASCRIPT · NO THIRD-PARTY LIBRARIES</footer>
+</main>
+<script>
+(() => {
+const $ = id => document.getElementById(id);
+const file=$('file'), canvas=$('render'), ctx=canvas.getContext('2d');
+const rampSets=[
+" .:-=+*#%@",
+" .,:;!|/\\()[]{}<>+=-*#%@",
+" .'`^,:;Il!i><~+_-?][}{1)(|/tfjrxnuvczXYUJCLQ0OZmwqpdbkhao*#MW&8%B@$"
+];
+let source=null, asciiText='', lastFrame=null, busy=false;
+const setStatus=t=>$('status').textContent=t;
+function updateLabels(){
+$('colsOut').textContent=$('cols').value+' columns';
+$('contrastOut').textContent=Number($('contrast').value).toFixed(2)+'×';
+$('detailOut').textContent=['Simple','Medium','Full ramp'][$('detail').value];
+$('zoomOut').textContent=Number($('zoom').value).toFixed(1)+'×';
+$('xOut').textContent=$('targetX').value+'%';
+$('yOut').textContent=$('targetY').value+'%';
+}
+['cols','contrast','detail','zoom','targetX','targetY'].forEach(id=>$(id).addEventListener('input',updateLabels));
+updateLabels();
+file.addEventListener('change',e=>{
+const f=e.target.files?.[0]; if(!f)return;
+if(!f.type.startsWith('image/')){setStatus('Please choose an image file.');return;}
+const url=URL.createObjectURL(f), img=new Image();
+img.onload=()=>{source=img; URL.revokeObjectURL(url); $('generate').disabled=false; $('animate').disabled=true; $('png').disabled=true; $('txt').disabled=true; $('webm').disabled=true; setStatus('Image ready · '+img.naturalWidth+' × '+img.naturalHeight); renderAt(0,true);};
+img.onerror=()=>{URL.revokeObjectURL(url);setStatus('Could not read this image.');};
+img.src=url;
+});
+function cropFor(progress){
+const w=source.naturalWidth,h=source.naturalHeight;
+const factor=1+(Number($('zoom').value)-1)*progress;
+const cw=w/factor,ch=h/factor;
+const cx=w*Number($('targetX').value)/100, cy=h*Number($('targetY').value)/100;
+let left=cx-cw/2,top=cy-ch/2;
+left=Math.max(0,Math.min(w-cw,left)); top=Math.max(0,Math.min(h-ch,top));
+return {left,top,width:cw,height:ch};
+}
+function renderAt(progress,quick=false){
+if(!source)return;
+const crop=cropFor(progress), cols=Number($('cols').value);
+const cellW=6.1,cellH=9.2;
+const rows=Math.max(1,Math.round((crop.height/crop.width)*cols*cellW/cellH));
+const off=document.createElement('canvas'); off.width=cols;off.height=rows;
+const oc=off.getContext('2d',{willReadFrequently:true});
+oc.drawImage(source,crop.left,crop.top,crop.width,crop.height,0,0,cols,rows);
+const data=oc.getImageData(0,0,cols,rows).data;
+const ramp=rampSets[Number($('detail').value)], contrast=Number($('contrast').value);
+const outW=Math.ceil(cols*cellW),outH=Math.ceil(rows*cellH);
+canvas.width=outW;canvas.height=outH;
+ctx.fillStyle='#030405';ctx.fillRect(0,0,outW,outH);
+ctx.font='9px "Courier New",monospace';ctx.textBaseline='top';
+let lines=[];
+for(let y=0;y<rows;y++){
+let line='';
+for(let x=0;x<cols;x++){
+const i=(y*cols+x)*4;
+let lum=.2126*data[i]+.7152*data[i+1]+.0722*data[i+2];
+lum=Math.max(0,Math.min(255,(lum-128)*contrast+128));
+lum=255*Math.pow(lum/255,.88);
+const idx=Math.max(0,Math.min(ramp.length-1,Math.round(lum/255*(ramp.length-1))));
+const ch=ramp[idx];line+=ch;
+if(ch!==' '){const shade=Math.round(70+lum*.73);ctx.fillStyle=`rgb(${shade},${shade},${shade})`;ctx.fillText(ch,x*cellW,y*cellH);}
+}
+lines.push(line);
+}
+asciiText=lines.join('\n');lastFrame=canvas.toDataURL('image/png');
+$('dimensions').textContent=cols+' × '+rows+' chars';
+}
+$('generate').addEventListener('click',()=>{
+if(!source||busy)return;busy=true;setStatus('Rendering character portrait…');$('progress').style.width='35%';
+setTimeout(()=>{try{renderAt(0);$('animate').disabled=false;$('png').disabled=false;$('txt').disabled=false;$('webm').disabled=false;$('progress').style.width='100%';setStatus('Ready · '+asciiText.length.toLocaleString()+' characters');}catch(e){setStatus('Render failed: '+e.message);}finally{busy=false;setTimeout(()=>$('progress').style.width='0%',900);}},30);
+});
+$('reset').addEventListener('click',()=>{['cols','contrast','detail','zoom','targetX','targetY'].forEach((id,i)=>$(id).value=[220,1.35,2,3.2,63,40][i]);updateLabels();if(source){renderAt(0);setStatus('View reset. Press GENERATE ART to update exports.');}});
+function download(blob,name){const a=document.createElement('a'),u=URL.createObjectURL(blob);a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1500);}
+$('png').addEventListener('click',()=>{if(!lastFrame)return;canvas.toBlob(b=>b&&download(b,'ascii-portrait.png'),'image/png');});
+$('txt').addEventListener('click',()=>{if(asciiText)download(new Blob([asciiText],{type:'text/plain;charset=utf-8'}),'ascii-portrait.txt');});
+async function zoomSequence(record=false){
+if(!source||busy)return;busy=true;
+const frames=record?[]:null;
+let recorder=null,chunks=[];
+if(record){
+if(!canvas.captureStream||!window.MediaRecorder){setStatus('Video recording is not supported in this browser.');busy=false;return;}
+const stream=canvas.captureStream(24);
+const mime=MediaRecorder.isTypeSupported('video/webm;codecs=vp9')?'video/webm;codecs=vp9':'video/webm';
+recorder=new MediaRecorder(stream,{mimeType:mime});recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data);};
+recorder.start();
+}
+setStatus(record?'Recording zoom sequence…':'Playing zoom sequence…');
+const total=42, duration=3200;
+for(let i=0;i<=total;i++){
+const t=i/total, eased=t*t*(3-2*t);
+renderAt(eased);
+$('progress').style.width=Math.round(t*100)+'%';
+await new Promise(r=>setTimeout(r,duration/total));
+}
+for(let i=0;i<10;i++)await new Promise(r=>setTimeout(r,100));
+if(recorder){
+await new Promise(resolve=>{recorder.onstop=resolve;recorder.stop();});
+download(new Blob(chunks,{type:'video/webm'}),'ascii-eye-zoom.webm');
+recorder.stream?.getTracks().forEach(t=>t.stop());
+setStatus('Zoom video saved · WEBM');
+}else setStatus('Zoom finished · final eye close-up');
+$('progress').style.width='0%';busy=false;
+}
+$('animate').addEventListener('click',()=>zoomSequence(false));
+$('webm').addEventListener('click',()=>zoomSequence(true));
+})();
+</script>
+</body>
+</html>
